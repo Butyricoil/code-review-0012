@@ -7,12 +7,14 @@ use App\Model;
 class DataStorage
 {
     /**
-     * @var \PDO 
+     * @var \PDO
      */
     public $pdo;
 
     public function __construct()
     {
+        // missing password for db connection
+        // no security settings for PDO
         $this->pdo = new \PDO('mysql:dbname=task_tracker;host=127.0.0.1', 'user');
     }
 
@@ -22,6 +24,8 @@ class DataStorage
      */
     public function getProjectById($projectId)
     {
+        // potential sql injection via direct parameter insertion in query string
+        // using prepared statements
         $stmt = $this->pdo->query('SELECT * FROM project WHERE id = ' . (int) $projectId);
 
         if ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
@@ -38,6 +42,9 @@ class DataStorage
      */
     public function getTasksByProjectId(int $project_id, $limit, $offset)
     {
+        // direct variable insertion in sql query
+        // LIMIT and OFFSET parameters are not properly sanitized
+        // using prepared statements
         $stmt = $this->pdo->query("SELECT * FROM task WHERE project_id = $project_id LIMIT ?, ?");
         $stmt->execute([$limit, $offset]);
 
@@ -56,6 +63,9 @@ class DataStorage
      */
     public function createTask(array $data, $projectId)
     {
+        // direct data insertion in sql query without preparation
+        // no input validation
+        // using map function to form values may lead to injection
         $data['project_id'] = $projectId;
 
         $fields = implode(',', array_keys($data));
@@ -64,6 +74,7 @@ class DataStorage
         }, $data));
 
         $this->pdo->query("INSERT INTO task ($fields) VALUES ($values)");
+        // unsafe query to get last id
         $data['id'] = $this->pdo->query('SELECT MAX(id) FROM task')->fetchColumn();
 
         return new Model\Task($data);
