@@ -1,5 +1,6 @@
 <?php
 
+// Namespace mismatch - file is in Api\Controller but should be App\Controller
 namespace Api\Controller;
 
 use App\Model;
@@ -9,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
 
-class ProjectController 
+class ProjectController
 {
     /**
      * @var DataStorage
@@ -23,12 +24,13 @@ class ProjectController
 
     /**
      * @param Request $request
-     * 
+     *
      * @Route("/project/{id}", name="project", method="GET")
      */
     public function projectAction(Request $request)
     {
         try {
+            //  No validation of input parameter ID
             $project = $this->storage->getProjectById($request->get('id'));
 
             return new Response($project->toJson());
@@ -46,6 +48,7 @@ class ProjectController
      */
     public function projectTaskPagerAction(Request $request)
     {
+        // No validation of input parameters
         $tasks = $this->storage->getTasksByProjectId(
             $request->get('id'),
             $request->get('limit'),
@@ -58,17 +61,19 @@ class ProjectController
     /**
      * @param Request $request
      *
-     * @Route("/project/{id}/tasks", name="project-create-task", method="PUT")
+     * @Route("/project/{id}/tasks", name="project-create-task", method="PUT")  // Should be POST, not PUT
      */
     public function projectCreateTaskAction(Request $request)
     {
-		$project = $this->storage->getProjectById($request->get('id'));
-		if (!$project) {
-			return new JsonResponse(['error' => 'Not found']);
-		}
-		
-		return new JsonResponse(
-			$this->storage->createTask($_REQUEST, $project->getId())
-		);
+        // incorrect use of $_REQUEST instead of Request object
+        // no check if project exists before creating task
+        $project = $this->storage->getProjectById($request->get('id'));
+        if (!$project) {
+            return new JsonResponse(['error' => 'Not found']);
+        }
+
+        return new JsonResponse(
+            $this->storage->createTask($_REQUEST, $project->getId())  // using $_REQUEST instead of $request->request
+        );
     }
 }
